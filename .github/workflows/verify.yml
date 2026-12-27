@@ -1,0 +1,39 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ephemeral
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      DATABASE_URL: postgresql://postgres:ephemeral@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify
+        run: |
+          cd backend
+          npm ci --ignore-scripts
+          export ACCESS_TOKEN_SECRET REFRESH_TOKEN_SECRET JWT_SECRET
+          ACCESS_TOKEN_SECRET=$(openssl rand -hex 32) REFRESH_TOKEN_SECRET=$(openssl rand -hex 32) JWT_SECRET=$(openssl rand -hex 32)
+          npx --no-install prisma generate
+          npx --no-install prisma migrate deploy
+          npm test
+          cd ../frontend
+          npm ci --ignore-scripts
+          npm run lint
+          npm run typecheck
+          npm run build
