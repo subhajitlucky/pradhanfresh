@@ -37,7 +37,7 @@
   },
   "overrides": {
     "glob": "^14.0.9",
-    "minimatch": "^11.0.12"
+    "minimatch": "^11.0.31"
   },
   "jest": {
     "testEnvironment": "node",
